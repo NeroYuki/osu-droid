@@ -114,7 +114,7 @@ object CourseRuntime {
     }
     @JvmStatic fun isGlobalGauge() = run?.definition?.lifeGauge == "global"
     @JvmStatic fun ignoreNativeHp() = isGlobalGauge()
-    @JvmStatic fun allowsNativeFailure() = run?.definition?.lifeGauge?.let { it == "standard" } ?: true
+    @JvmStatic fun allowsNativeFailure() = run?.definition?.lifeGauge == "standard"
     @JvmStatic fun isPauseAllowed() = run?.definition?.allowPause != false
     @JvmStatic fun shouldFinishMap() = run?.let { it.started && it.pendingOutcome != null && !it.saving } == true
     @JvmStatic fun isCourseLoading() = run?.let { !it.started } == true

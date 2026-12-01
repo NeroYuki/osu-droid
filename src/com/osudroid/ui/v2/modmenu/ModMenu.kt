@@ -125,6 +125,8 @@ object ModMenu : UIScene() {
     private val starRatingBadge: StarRatingBadge
     private val scoreMultiplierBadge: StatisticsBadge
 
+    // Can be canceled outside the update thread.
+    @Volatile
     private var calculationJob: Job? = null
     private var calculationGeneration = 0L
 
@@ -423,6 +425,15 @@ object ModMenu : UIScene() {
         val previewMods = enabledMods.deepCopy()
 
         calculationJob = async scope@{
+            val job = coroutineContext.job
+
+            // Discards results of a calculation that has been canceled or replaced by the time the update thread
+            // applies them.
+            fun applyResults(block: () -> Unit) = updateThread {
+                if (calculationJob === job && generation == calculationGeneration && scopedSession === session) {
+                    block()
+                }
+            }
 
             val difficultyAlgorithm = Config.getDifficultyAlgorithm()
             val gameMode = if (difficultyAlgorithm == droid) GameMode.Droid else GameMode.Standard
@@ -441,8 +452,10 @@ object ModMenu : UIScene() {
             if (generation != calculationGeneration || scopedSession !== session) return@scope
 
             if (beatmap == null) {
-                if (!isScopedPreview && generation == calculationGeneration && scopedSession === session) {
-                    songMenu.setStarsDisplay(0f)
+                applyResults {
+                    if (!isScopedPreview) {
+                        songMenu.setStarsDisplay(0f)
+                    }
                 }
                 return@scope
             }
@@ -455,13 +468,6 @@ object ModMenu : UIScene() {
 
             // This is needed to give the mod a reference to the beatmap's default difficulty values.
             previewMods.ofType<ModDifficultyAdjust>()?.setDefaultDifficulty(beatmap.difficulty)
-            updateThread {
-                if (generation == calculationGeneration && scopedSession === session) {
-                    enabledMods.ofType<ModDifficultyAdjust>()?.setDefaultDifficulty(beatmap.difficulty)
-                    customizationMenu.updateComponents()
-                }
-            }
-
             val mods = previewMods.values
             val difficulty = beatmap.difficulty.clone()
             val rate = mods.calculateRate(Double.POSITIVE_INFINITY)
@@ -470,11 +476,9 @@ object ModMenu : UIScene() {
 
             ensureActive()
 
-            updateThread {
-                // A later parse, session exit, or restore may have superseded this calculation.
-                if (generation != calculationGeneration || scopedSession !== session) {
-                    return@updateThread
-                }
+            applyResults {
+                enabledMods.ofType<ModDifficultyAdjust>()?.setDefaultDifficulty(beatmap.difficulty)
+                customizationMenu.updateComponents()
 
                 arBadge.updateValue(selectedBeatmap.approachRate, difficulty.ar)
                 odBadge.updateValue(selectedBeatmap.overallDifficulty, difficulty.od)
@@ -498,11 +502,7 @@ object ModMenu : UIScene() {
                 return@scope
             }
 
-            updateThread {
-                if (generation != calculationGeneration || scopedSession !== session) {
-                    return@updateThread
-                }
-
+            applyResults {
                 starRatingBadge.rating = attributes.starRating
 
                 // Course previews must not modify the ordinary song-menu dimension text, star

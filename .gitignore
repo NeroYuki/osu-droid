@@ -36,7 +36,12 @@ proguard_logs/
 .DS_Store
 .gradle/
 .externalNativeBuild/
+.cxx/
 .kotlin/
+
+# clangd compilation database (machine-specific absolute paths)
+AndEngine/jni/compile_commands.json
+FFmpeg/jni/compile_commands.json
 
 release.jks
 
@@ -48,3 +53,6 @@ release.jks
 CLAUDE.local.md
 bug-fix-knowledge-base/
 .github/instructions/
+
+# FFmpeg build tree
+FFmpeg/.ffmpeg-build/

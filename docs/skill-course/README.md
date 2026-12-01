@@ -4,7 +4,7 @@ The offline implementation and requested UI/preferences revision are implemented
 
 Skill Courses are portable `.odc` JSON playlists that preserve map order and authored mods, run as one attempt, and retain a component score and replay for every played map. The client supplies course management and gameplay; the tournament API stores attempts by course hash and determines official status.
 
-The plan documents are dated 22 November 2026 and remain the design record, including choices they label as proposals. The implementation includes the [23 November UI and preferences revision](UI_AND_PREFERENCES_REVISION.md). C6 server integration, official verification, the course global leaderboard and real-device acceptance are **not** implemented. Ordinary gameplay failure was restored by removing the two unconditional `canFail = false` assignments from `GameScene.java`; `StatisticV2.canFail` keeps its `true` default.
+The plan documents are dated 22 November 2026 and remain the design record, including choices they label as proposals. The implementation includes the [23 November UI and preferences revision](UI_AND_PREFERENCES_REVISION.md). C6 server integration, official verification, the course global leaderboard and real-device acceptance are **not** implemented. As requested on 1 December 2026, ordinary gameplay uses `canFail = false`. Only Standard HP courses enable native failure; Global Gauge courses fail through the course accumulator, while None courses and component replays remain no-fail.
 
 ## Artifacts
 

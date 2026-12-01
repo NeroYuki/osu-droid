@@ -33,7 +33,7 @@ Paths below are relative to the client repository. Symbols identify the seam mor
 | `src/com/osudroid/data/Scores.kt`, `Replay.java` | Existing per-map scores and `.odr` replays; preserve these formats and reference components from a course attempt. |
 | `src/ru/nsu/ccfit/zuev/osu/online/OnlineManager.java`, `OnlineScoring.java` | Single-map submit API. Add a separate course API and upload flow; never send the aggregate to legacy `sendRecord`. |
 
-The requested restoration removes the two unconditional `stat.canFail = false` setup assignments. The existing `StatisticV2.canFail = true` default remains. Future `none` and `global` course policies must set their own explicit behavior without disabling failure for ordinary play.
+The 1 December 2026 request supersedes the original failure restoration: both `GameScene` setup paths default to `stat.canFail = false`. Standard HP courses explicitly enable native failure; Global Gauge courses use the accumulator failure path; ordinary play, None courses and component replays remain no-fail.
 
 ## Domain boundaries
 
@@ -168,7 +168,7 @@ Use existing `skip` behavior once after the map is ready, before the active time
 
 Introduce semantic events at the live judgment source, not only in `StatisticV2.registerHit`: that method combines spinner bonuses, slider nested scoring, normal HP and final judgments. Emit final circle/slider/spinner judgments once and explicit nested failures/tail misses from GameplaySlider. Version and persist the event evidence for server verification.
 
-Add a narrow HP policy seam around both native judgment HP mutation and passive drain. Ordinary gameplay delegates to its existing behavior; standard courses reset normal HP per map; none ignores fail; global owns integer HP and bypasses all native HP gain/drain/life mutations. Do not simply copy ending `stat.hp` into a newly constructed statistic because `prepareScene` currently replaces it and `changeHp` has side effects. Initialize the course gauge after map setup and before the first event. HUD consumes normalized `currentHp / totalHp` from the selected policy.
+Add a narrow HP policy seam around both native judgment HP mutation and passive drain. Ordinary gameplay stays no-fail; standard courses reset normal HP per map; none ignores fail; global owns integer HP and bypasses all native HP gain/drain/life mutations. Do not simply copy ending `stat.hp` into a newly constructed statistic because `prepareScene` currently replaces it and `changeHp` has side effects. Initialize the course gauge after map setup and before the first event. HUD consumes normalized `currentHp / totalHp` from the selected policy.
 
 Route all failure paths, including Perfect and Sudden Death, through the coordinator. Never allow those existing automatic restarts to replay only one component within a full course. Avoid the normal Retry menu on a course failure; full-course Retry creates a new attempt, resets HP and total statistics, and reshuffles if configured.
 

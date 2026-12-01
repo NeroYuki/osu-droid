@@ -16,7 +16,9 @@ Inspection on 22 November 2026 found:
 - The default Java command resolves through the Oracle Java 8 path. Android Studio JBR exists at `C:\Program Files\Android\Android Studio\jbr` and reported OpenJDK 21.0.10. The observed client compile used that JBR and passed. Target bytecode is still 17; this is not a claim that the shell default Java can build the project.
 - Server `osu-droid-tournament-server` has `pnpm build`/TypeScript and a placeholder failing `test` script. No server build, database write or service test was run on the SMB checkout.
 
-### Default gameplay failure restoration check
+### Default gameplay failure restoration check (superseded 1 December 2026)
+
+The current requested policy restores no-fail ordinary gameplay. Check that ordinary solo/multiplayer and None courses continue at zero HP, Standard HP courses can fail natively, Global Gauge courses fail when their gauge reaches zero, and course component replays remain no-fail. The following paragraph records the earlier implementation check.
 
 The separate requested change removed exactly two unconditional `stat.canFail = false` assignments from GameScene. Source inspection confirmed `StatisticV2.canFail` remains initialized to `true`, and no replacement assignment was introduced. `git diff --check` for the changed file passed. `gradlew.bat compileDebugJavaWithJavac --console=plain` completed with `BUILD SUCCESSFUL`, using Android Studio JBR. The output included toolchain/resource/deprecation warnings; no compile failure was observed.
 
@@ -177,7 +179,7 @@ Determine application ID from the built APK/metadata before launch. Expected deb
 
 ### Baseline smoke and file association
 
-1. Launch normal single-player gameplay before course changes. Confirm HP can now reach the ordinary fail path; inspect fail animation, retry and Back. Check ordinary multiplayer behavior was not accidentally changed by the default restoration.
+1. Launch ordinary solo and multiplayer gameplay and confirm zero HP does not trigger failure. Then verify Standard HP course failure, Global Gauge exhaustion, and no-fail None courses and component replays.
 2. Put known fixture `.odc` files in Downloads using `adb push`. Open the file using the real system or third-party file manager and record that osu!droid appears in the chooser. A direct `am start -n ...` cannot prove chooser association.
 3. Repeat with JSON MIME, octet-stream MIME, the custom MIME, uppercase extension, spaces/non-ASCII names, and an opaque content URI. Test a real provider plus a test provider that supplies no filename, denies access, returns a null stream or throws mid-read.
 4. Test cold-start, warm-start, second import through `onNewIntent`, import while a course is playing, exact duplicate import and same-name changed content. The active run cannot be replaced.
