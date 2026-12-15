@@ -269,6 +269,10 @@ object RoomAPI {
     // Server-to-client events
 
     private fun createInitialConnectionListener(expectedSocket: Socket) = Listener {
+        // Read before the socket is checked. Giving up on a reconnection closes the socket before it clears the flag, so
+        // a connection that reads it as cleared finds its socket discarded, rather than joining the room anew.
+        val isReconnecting = Multiplayer.isReconnecting
+
         if (socket !== expectedSocket) {
             return@Listener
         }
@@ -317,7 +321,6 @@ object RoomAPI {
             }
 
             val recovery = json.toMultiplayerRecoveryPayload(localPlayer.status)
-            val isReconnecting = Multiplayer.isReconnecting
 
             expectedSocket.apply {
                 on(MultiplayerServerEvent.BeatmapChanged.eventName, beatmapChanged)
@@ -763,13 +766,20 @@ object RoomAPI {
 
     /**
      * Sends spectator data.
+     *
+     * @return `false` if the session is not established, in which case nothing was sent.
      */
     @JvmStatic
     fun submitSpectatorData(data: ByteArray): Boolean {
-        socket?.emit("spectatorData", data) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'spectatorData' while socket is null.");
+        val socket = socket
+
+        // A socket that is not established would buffer the data, and lose it if the connection attempt failed.
+        if (socket == null || !transport.isReady) {
+            Multiplayer.log("WARNING: Tried to emit event 'spectatorData' while the session is not established.")
             return false
         }
+
+        socket.emit("spectatorData", data)
 
         Multiplayer.log("EMITTED: spectatorData")
         return true
